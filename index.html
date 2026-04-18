@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Queue Management System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        *{ box-sizing: border-box; }
+        body{
+            margin:0;
+            font-family:'Segoe UI',sans-serif;
+            background:linear-gradient(135deg,#4e73df,#1cc88a);
+            min-height:100vh;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            padding-bottom:40px;
+        }
+        .header{
+            text-align:center;
+            color:white;
+            margin-top:20px;
+        }
+        .logo{ width:120px; border-radius:20px; }
+        .screen{ display:none; }
+        .active{ display:block; }
+        .card{
+            background:rgba(255,255,255,0.15);
+            backdrop-filter:blur(15px);
+            padding:25px;
+            margin:20px auto;
+            width:380px;
+            max-width:95vw;
+            border-radius:15px;
+            box-shadow:0 10px 25px rgba(0,0,0,0.3);
+            color:white;
+            text-align:center;
+            animation:fadeIn 0.4s ease-in-out;
+        }
+        .card.large{ width:460px; }
+        .card.xlarge{ width:560px; }
+        input,select{
+            width:100%;
+            padding:10px 12px;
+            margin:6px 0;
+            border-radius:8px;
+            border:none;
+            outline:none;
+            font-size:14px;
+        }
+        .radio-group{
+            display:flex;
+            justify-content:center;
+            gap:14px;
+            margin:8px 0;
+            flex-wrap:wrap;
+            font-size:14px;
+        }
+        .radio-group label{ cursor:pointer; }
+        .btn{
+            width:100%;
+            padding:11px;
+            margin:6px 0;
+            border:none;
+            border-radius:8px;
+            font-weight:bold;
+            font-size:14px;
+            cursor:pointer;
+            transition:transform 0.2s, opacity 0.2s;
+        }
+        .btn:hover{ transform:scale(1.03); opacity:0.92; }
+        .primary{ background:#4e73df; color:white; }
+        .success{ background:#025b3a; color:white; }
+        .danger{ background:#a11c10; color:white; }
+        .info{ background:#36b9cc; color:white; }
+        .secondary{ background:#232747; color:white; }
+        .warning{ background:#f6c23e; color:#333; }
+        .link{ color:yellow; cursor:pointer; text-decoration:underline; font-size:14px; }
+        .divider{ border:none; border-top:1px solid rgba(255,255,255,0.3); margin:10px 0; }
+        /* Queue table */
+        .queue-table{ width:100%; border-collapse:collapse; margin-top:12px; font-size:13px; }
+        .queue-table th{ background:rgba(0,0,0,0.25); padding:8px; }
+        .queue-table td{ padding:8px; border-bottom:1px solid rgba(255,255,255,0.15); }
+        .badge{
+            display:inline-block;
+            padding:3px 10px;
+            border-radius:20px;
+            font-size:12px;
+            font-weight:bold;
+        }
+        .badge-waiting{ background:#f6c23e; color:#333; }
+        .badge-serving{ background:#1cc88a; color:white; }
+        .badge-done{ background:#858796; color:white; }
+        /* Doctor card in admin list */
+        .doc-card{
+            background:rgba(0,0,0,0.2);
+            border-radius:10px;
+            padding:10px 14px;
+            margin:8px 0;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            text-align:left;
+        }
+        .doc-card .doc-info{ flex:1; }
+        .doc-card .doc-info strong{ display:block; font-size:15px; }
+        .doc-card .doc-info span{ font-size:12px; opacity:0.8; }
+        .doc-card .del-btn{
+            background:#e74a3b;
+            color:white;
+            border:none;
+            border-radius:6px;
+            padding:5px 10px;
+            cursor:pointer;
+            font-size:12px;
+        }
+        .serving-box{
+            background:rgba(28,200,138,0.3);
+            border:2px solid #1cc88a;
+            border-radius:10px;
+            padding:12px;
+            margin:10px 0;
+            font-size:16px;
+        }
+        .date-label{ font-size:13px; opacity:0.8; margin:4px 0 0; }
+        @keyframes fadeIn{
+            from{ opacity:0; transform:translateY(10px); }
+            to{ opacity:1; transform:translateY(0); }
+        }
+        .slot-grid{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:10px 0; }
+        .slot-btn{
+            padding:8px 12px;
+            border:none;
+            border-radius:6px;
+            cursor:pointer;
+            background:white;
+            color:#333;
+            font-weight:bold;
+            font-size:13px;
+            transition:background 0.2s;
+        }
+        .slot-btn:hover{ background:#4e73df; color:white; }
+        .section-title{ font-size:13px; opacity:0.7; text-align:left; margin:8px 0 2px; }
+        #queueRefreshBtn{ font-size:12px; width:auto; padding:5px 14px; }
+    /* ── Toast Notification ── */
+    #toast-container {
+      position: fixed; top: 50%; left: 50%; 
+      transform: translate(-50%, -50%);
+      z-index: 9999; display: flex; flex-direction: column; gap: 10px;
+      max-width: 400px;
+    }
+    .toast {
+      min-width: 260px; max-width: 360px; padding: 14px 18px;
+      border-radius: 10px; font-size: 15px; font-weight: 500;
+      color: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+      display: flex; align-items: flex-start; gap: 10px;
+      animation: slideIn .3s ease;
+    }
+    .toast.success { background: #22c55e; }
+    .toast.error   { background: #ef4444; }
+    .toast.warning { background: #f59e0b; }
+    .toast.info    { background: #3b82f6; }
+    .toast-icon { font-size: 18px; flex-shrink: 0; }
+    .toast-msg  { line-height: 1.4; }
+    @keyframes slideIn {
+      from { opacity:0; transform: translateX(60px); }
+      to   { opacity:1; transform: translateX(0); }
+    }
+    /* NEW: Phone input styling */
+    .phone-input-group {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+    .country-code {
+        width: 80px;
+        flex-shrink: 0;
+    }
+    .help-text {
+        font-size: 12px;
+        opacity: 0.8;
+        margin-top: 4px;
+        text-align: left;
+    }
+    </style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<div class="header">
+    <img src="https://img.freepik.com/premium-vector/professional-medical-logo-design-modern-healthcare-clinic-hospital-logo-template_1290800-258.jpg" class="logo">
+    <h2 style="margin:8px 0 4px;">Queue Management System</h2>
+</div>
+
+<!-- ===================== LOGIN ===================== -->
+<div class="screen active" id="loginScreen">
+    <div class="card">
+        <h2><i class="fa fa-user-circle"></i> Login</h2>
+        
+        <!-- Dynamic input field based on role -->
+        <div id="loginInputContainer">
+            <input type="tel" id="loginPhone" placeholder="Phone Number (10 digits)" maxlength="10" autocomplete="off">
+            <p class="help-text">Enter your 10-digit mobile number</p>
+        </div>
+        
+        <input type="password" id="loginPassword" placeholder="Password" autocomplete="new-password">
+        
+        <p class="section-title">Select Role:</p>
+        <div class="radio-group">
+            <label><input type="radio" name="role" value="admin" onchange="updateLoginField()"> Admin</label>
+            <label><input type="radio" name="role" value="doctor" onchange="updateLoginField()"> Doctor</label>
+            <label><input type="radio" name="role" value="patient" checked onchange="updateLoginField()"> Patient</label>
+        </div>
+        <button onclick="login()" class="btn primary"><i class="fa fa-sign-in-alt"></i> Login</button>
+        <hr class="divider">
+        <p style="margin:6px 0 4px;font-size:14px;">Don't have an account?</p>
+        <span class="link" onclick="showScreen('registerScreen')">Register here</span>
+    </div>
+</div>
+
+<!-- ===================== REGISTER ===================== -->
+<div class="screen" id="registerScreen">
+    <div class="card">
+        <h2><i class="fa fa-user-plus"></i> Register</h2>
+        <input type="text" id="regName" placeholder="Full Name" autocomplete="off">
+        <input type="number" id="regAge" placeholder="Age" autocomplete="off">
+        <p class="section-title">Gender:</p>
+        <div class="radio-group">
+            <label><input type="radio" name="gender" value="Male"> Male</label>
+            <label><input type="radio" name="gender" value="Female"> Female</label>
+            <label><input type="radio" name="gender" value="Other"> Other</label>
+        </div>
+
+        <p class="section-title">Register As:</p>
+        <div class="radio-group">
+            <label><input type="radio" name="regRole" value="patient" checked onchange="updateRegisterFields()"> Patient</label>
+            <label><input type="radio" name="regRole" value="doctor" onchange="updateRegisterFields()"> Doctor</label>
+            <label><input type="radio" name="regRole" value="admin" onchange="updateRegisterFields()"> Admin</label>
+        </div>
+        
+        <!-- Phone Number Input for Patients -->
+        <div id="regPhoneContainer">
+            <input type="tel" id="regPhone" placeholder="Phone Number (10 digits)" maxlength="10" autocomplete="off">
+            <p class="help-text">Enter your 10-digit mobile number for login</p>
+        </div>
+
+        <!-- Email Input for Admin/Doctor -->
+        <div id="regEmailContainer" style="display:none;">
+            <input type="email" id="regEmail" placeholder="Email Address" autocomplete="off">
+            <p class="help-text">Enter your email address for login</p>
+        </div>
+        
+        <input type="password" id="regPassword" placeholder="Password" autocomplete="new-password">
+        <input type="password" id="regConfirmPassword" placeholder="Confirm Password" autocomplete="new-password">
+        
+        <button onclick="register()" class="btn success"><i class="fa fa-check-circle"></i> Register</button>
+        <hr class="divider">
+        <p style="margin:6px 0 4px;font-size:14px;">Already have an account?</p>
+        <span class="link" onclick="showScreen('loginScreen')">Login here</span>
+    </div>
+</div>
+
+<!-- ===================== PATIENT DASHBOARD ===================== -->
+<div class="screen" id="patientDashboard">
+    <div class="card">
+        <h2><i class="fa fa-user"></i> Patient Dashboard</h2>
+        <p id="welcomeMsg" style="font-size:15px;margin:10px 0;"></p>
+        <button onclick="openBooking()" class="btn primary"><i class="fa fa-calendar-plus"></i> Book Appointment</button>
+        <button onclick="openPatientQueue()" class="btn info"><i class="fa fa-list-ol"></i> View Queue</button>
+        <button onclick="logout()" class="btn danger"><i class="fa fa-sign-out-alt"></i> Logout</button>
+    </div>
+</div>
+
+<!-- ===================== ADMIN DASHBOARD ===================== -->
+<div class="screen" id="adminDashboard">
+    <div class="card large">
+        <h2><i class="fa fa-user-shield"></i> Admin Dashboard</h2>
+        <p id="adminWelcome" style="font-size:15px;margin:10px 0;"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;">
+            <button onclick="switchAdminTab('registered')" class="btn primary" id="tabRegistered"><i class="fa fa-user-clock"></i> Registered Doctors</button>
+            <button onclick="switchAdminTab('approved')" class="btn info" id="tabApproved"><i class="fa fa-user-check"></i> Approved Doctors</button>
+            <button onclick="showScreen('addDoctorScreen')" class="btn secondary"><i class="fa fa-user-plus"></i> Add Manually</button>
+            <button onclick="logout()" class="btn danger"><i class="fa fa-sign-out-alt"></i> Logout</button>
+        </div>
+        <hr class="divider">
+
+        <!-- Registered Doctors Tab -->
+        <div id="adminTabRegistered">
+            <h3 style="font-size:15px;margin:8px 0 6px;"><i class="fa fa-user-clock"></i> Doctors Awaiting Approval</h3>
+            <p style="font-size:12px;opacity:0.7;margin-bottom:8px;">Doctors who registered via the app. Approve them to activate their account.</p>
+            <div id="registeredDoctorList"></div>
+        </div>
+
+        <!-- Approved / All Doctors Tab -->
+        <div id="adminTabApproved" style="display:none;">
+            <h3 style="font-size:15px;margin:8px 0 6px;"><i class="fa fa-user-check"></i> Approved Doctors</h3>
+            <div id="doctorList"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== ADD DOCTOR ===================== -->
+<div class="screen" id="addDoctorScreen">
+    <div class="card">
+        <h2><i class="fa fa-user-md"></i> Add Doctor</h2>
+        <input type="text" id="docName" placeholder="Doctor Name" autocomplete="off">
+        <input type="text" id="docSpec" placeholder="Specialization" autocomplete="off">
+        <input type="email" id="docEmail" placeholder="Email (optional)" autocomplete="off">
+        <button onclick="addDoctor()" class="btn success"><i class="fa fa-plus"></i> Add Doctor</button>
+        <button onclick="showScreen('adminDashboard')" class="btn secondary"><i class="fa fa-arrow-left"></i> Back</button>
+    </div>
+</div>
+
+<!-- ===================== DOCTOR DASHBOARD ===================== -->
+<div class="screen" id="doctorDashboard">
+    <div class="card xlarge">
+        <h2><i class="fa fa-user-md"></i> Doctor Dashboard</h2>
+        <p id="doctorWelcome" style="font-size:15px;margin:10px 0;"></p>
+        
+        <div style="display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0;">
+            <input type="date" id="doctorDate" style="width:auto;flex:1;">
+            <button onclick="loadDoctorQueue()" class="btn info" id="queueRefreshBtn"><i class="fa fa-sync"></i> Refresh</button>
+        </div>
+
+        <div class="serving-box">
+            <strong>Now Serving:</strong> <span id="nowServing">None</span>
+        </div>
+
+        <button onclick="callNextPatient()" class="btn success"><i class="fa fa-user-check"></i> Call Next Patient</button>
+        <button onclick="logout()" class="btn danger"><i class="fa fa-sign-out-alt"></i> Logout</button>
+
+        <hr class="divider">
+        <h3 style="font-size:16px;margin:8px 0;">Today's Queue</h3>
+        <div id="doctorQueueList"></div>
+    </div>
+</div>
+
+<!-- ===================== BOOKING SCREEN ===================== -->
+<div class="screen" id="bookingScreen">
+    <div class="card large">
+        <h2><i class="fa fa-calendar-plus"></i> Book Appointment</h2>
+        <p class="section-title">Select Doctor:</p>
+        <select id="doctorSelect"></select>
+        <p class="section-title">Select Date:</p>
+        <input type="date" id="appointmentDate">
+        <p class="section-title">Choose Time Slot:</p>
+        <div id="slotsDiv" class="slot-grid"></div>
+        <button onclick="showScreen('patientDashboard')" class="btn secondary"><i class="fa fa-arrow-left"></i> Back</button>
+    </div>
+</div>
+
+<!-- ===================== PATIENT QUEUE VIEW ===================== -->
+<div class="screen" id="patientQueueScreen">
+    <div class="card large">
+        <h2><i class="fa fa-list-ol"></i> Queue Status</h2>
+        <p class="section-title">Select Doctor:</p>
+        <select id="pqDoctorSelect"></select>
+        <p class="section-title">Select Date:</p>
+        <input type="date" id="pqDate">
+        <button onclick="loadPatientQueue()" class="btn info"><i class="fa fa-search"></i> View Queue</button>
+        <div id="patientQueueResult"></div>
+        <button onclick="showScreen('patientDashboard')" class="btn secondary"><i class="fa fa-arrow-left"></i> Back</button>
+    </div>
+</div>
+
+<script>
+let currentUser = null;
+let currentDoctorRecord = null;
+
+function showScreen(id){
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+function showToast(type, message){
+    const container = document.getElementById("toast-container");
+    const toast = document.createElement("div");
+    toast.className = "toast " + type;
+    
+    const icons = { success: "✓", error: "✕", warning: "⚠", info: "ℹ" };
+    toast.innerHTML = `<span class="toast-icon">${icons[type] || "ℹ"}</span><div class="toast-msg">${message}</div>`;
+    
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 4000);
+}
+
+function clearFields(...ids){
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if(el) el.value = "";
+    });
+}
+
+// NEW: Update login field based on role selection
+function updateLoginField() {
+    const role = document.querySelector('input[name="role"]:checked').value;
+    const container = document.getElementById('loginInputContainer');
+    
+    if (role === 'patient') {
+        container.innerHTML = `
+            <input type="tel" id="loginPhone" placeholder="Phone Number (10 digits)" maxlength="10" autocomplete="off">
+            <p class="help-text">Enter your 10-digit mobile number</p>
+        `;
+    } else {
+        container.innerHTML = `
+            <input type="email" id="loginEmail" placeholder="Email" autocomplete="off">
+            <p class="help-text">Enter your email address</p>
+        `;
+    }
+}
+
+// MODIFIED: Login function with phone/email based on role
+async function login(){
+    const role = document.querySelector('input[name="role"]:checked').value;
+    const password = document.getElementById("loginPassword").value.trim();
+    
+    let identifier, identifierType;
+    
+    if (role === 'patient') {
+        const phoneInput = document.getElementById("loginPhone");
+        if (!phoneInput) {
+            showToast("error", "Phone input not found");
+            return;
+        }
+        identifier = phoneInput.value.trim();
+        identifierType = 'phone';
+        
+        // Validate phone number
+        if (!/^\d{10}$/.test(identifier)) {
+            showToast("warning", "Please enter a valid 10-digit phone number");
+            return;
+        }
+    } else {
+        const emailInput = document.getElementById("loginEmail");
+        if (!emailInput) {
+            showToast("error", "Email input not found");
+            return;
+        }
+        identifier = emailInput.value.trim();
+        identifierType = 'email';
+        
+        // Validate email
+        if (!identifier || !identifier.includes('@')) {
+            showToast("warning", "Please enter a valid email");
+            return;
+        }
+    }
+
+    if (!password) {
+        showToast("warning", "Please enter password");
+        return;
+    }
+
+    const res = await fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+            [identifierType]: identifier,
+            password, 
+            role 
+        })
+    });
+
+    const result = await res.json();
+
+    if (result.success) {
+        currentUser = result.user;
+        showToast("success", "Login successful!");
+
+        if (role === "admin") {
+            document.getElementById("adminWelcome").textContent = "Welcome, " + currentUser.name;
+            showScreen("adminDashboard");
+            switchAdminTab("registered");
+        } else if (role === "doctor") {
+            document.getElementById("doctorWelcome").textContent = "Welcome, Dr. " + currentUser.name;
+            showScreen("doctorDashboard");
+            document.getElementById("doctorDate").value = todayStr();
+            await findDoctorRecord();
+            loadDoctorQueue();
+        } else {
+            document.getElementById("welcomeMsg").textContent = "Welcome, " + currentUser.name;
+            showScreen("patientDashboard");
+        }
+
+        clearFields("loginPhone", "loginEmail", "loginPassword");
+    } else {
+        showToast("error", result.message);
+    }
+}
+
+// Toggle phone/email fields based on selected register role
+function updateRegisterFields() {
+    const role = document.querySelector('input[name="regRole"]:checked')?.value;
+    const phoneContainer = document.getElementById("regPhoneContainer");
+    const emailContainer = document.getElementById("regEmailContainer");
+    if (role === "patient") {
+        phoneContainer.style.display = "block";
+        emailContainer.style.display = "none";
+    } else {
+        phoneContainer.style.display = "none";
+        emailContainer.style.display = "block";
+    }
+}
+
+// MODIFIED: Register function supporting patient (phone) and admin/doctor (email)
+async function register(){
+    const name = document.getElementById("regName").value.trim();
+    const age = parseInt(document.getElementById("regAge").value);
+    const gender = document.querySelector('input[name="gender"]:checked')?.value;
+    const role = document.querySelector('input[name="regRole"]:checked')?.value || "patient";
+    const password = document.getElementById("regPassword").value.trim();
+    const confirmPassword = document.getElementById("regConfirmPassword").value.trim();
+
+    if (!name || !age || !gender || !password || !confirmPassword) {
+        showToast("warning", "Please fill all fields");
+        return;
+    }
+
+    if (password !== confirmPassword) {
+        showToast("warning", "Passwords do not match");
+        return;
+    }
+
+    if (password.length < 6) {
+        showToast("warning", "Password must be at least 6 characters");
+        return;
+    }
+
+    let body = { name, age, gender, password, role };
+
+    if (role === "patient") {
+        const phone = document.getElementById("regPhone").value.trim();
+        if (!phone) { showToast("warning", "Please enter phone number"); return; }
+        if (!/^\d{10}$/.test(phone)) {
+            showToast("warning", "Please enter a valid 10-digit phone number");
+            return;
+        }
+        body.phone = phone;
+        body.contact = phone;
+    } else {
+        const email = document.getElementById("regEmail").value.trim();
+        if (!email) { showToast("warning", "Please enter email address"); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showToast("warning", "Please enter a valid email address");
+            return;
+        }
+        body.email = email;
+    }
+
+    const res = await fetch("/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+    });
+
+    const result = await res.json();
+
+    if (result.success) {
+        showToast("success", "Registration successful! Please login.");
+        showScreen("loginScreen");
+        clearFields("regName", "regAge", "regPhone", "regEmail", "regPassword", "regConfirmPassword");
+        document.querySelectorAll('input[name="gender"]').forEach(r => r.checked = false);
+        document.querySelectorAll('input[name="regRole"]').forEach(r => r.checked = false);
+        document.querySelector('input[name="regRole"][value="patient"]').checked = true;
+        updateRegisterFields();
+    } else {
+        showToast("error", result.message);
+    }
+}
+
+function logout(){
+    currentUser = null;
+    currentDoctorRecord = null;
+    showToast("info", "Logged out successfully");
+    showScreen("loginScreen");
+}
+
+function todayStr(){
+    const d = new Date();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${month}-${day}`;
+}
+
+function generateSlots(){
+    const slots = [];
+    for(let h = 9; h <= 17; h++){
+        slots.push(`${h}:00`, `${h}:30`);
+    }
+    return slots;
+}
+
+// ─────────────────── ADMIN: DOCTOR MANAGEMENT ───────────────────
+
+function switchAdminTab(tab) {
+    document.getElementById("adminTabRegistered").style.display = tab === "registered" ? "block" : "none";
+    document.getElementById("adminTabApproved").style.display   = tab === "approved"   ? "block" : "none";
+    document.getElementById("tabRegistered").className = tab === "registered" ? "btn primary" : "btn secondary";
+    document.getElementById("tabApproved").className   = tab === "approved"   ? "btn info"    : "btn secondary";
+    if (tab === "registered") loadRegisteredDoctors();
+    else loadDoctorList();
+}
+
+async function loadRegisteredDoctors() {
+    const div = document.getElementById("registeredDoctorList");
+    div.innerHTML = "<p style='font-size:13px;opacity:0.7;'>Loading...</p>";
+    const res = await fetch("/registered-doctors");
+    const doctors = await res.json();
+
+    if (doctors.length === 0) {
+        div.innerHTML = "<p style='opacity:0.7;font-size:13px;'>No doctors have registered yet.</p>";
+        return;
+    }
+
+    div.innerHTML = doctors.map(d => `
+        <div class="doc-card" style="flex-wrap:wrap;gap:6px;">
+            <div class="doc-info" style="flex:1;min-width:0;">
+                <strong>${d.name}</strong>
+                <span>${d.email}</span>
+                ${d.approved
+                    ? '<span style="color:#27ae60;font-size:11px;font-weight:600;">✓ Approved</span>'
+                    : '<span style="color:#e67e22;font-size:11px;font-weight:600;">⏳ Pending</span>'}
+            </div>
+            ${d.approved
+                ? `<button class="del-btn" style="background:#c0392b;" onclick="revokeDoctor('${d._id}','${d.name}')"><i class="fa fa-times"></i> Revoke</button>`
+                : `<div style="display:flex;gap:4px;align-items:center;">
+                    <input type="text" id="spec_${d._id}" placeholder="Specialization" style="width:130px;padding:5px 8px;font-size:12px;">
+                    <button class="btn success" style="padding:5px 10px;font-size:12px;" onclick="approveDoctor('${d._id}','${d.name}')"><i class="fa fa-check"></i> Approve</button>
+                   </div>`
+            }
+        </div>
+    `).join("");
+}
+
+async function approveDoctor(userId, name) {
+    const specInput = document.getElementById("spec_" + userId);
+    const specialization = specInput ? specInput.value.trim() : "";
+    if (!specialization) { showToast("warning", "Please enter specialization for Dr. " + name); return; }
+
+    const res = await fetch("/approve-doctor/" + userId, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ specialization })
+    });
+    const result = await res.json();
+    showToast(result.success ? "success" : "error", result.message);
+    if (result.success) loadRegisteredDoctors();
+}
+
+async function revokeDoctor(userId, name) {
+    if (!confirm("Revoke approval for Dr. " + name + "? They will no longer appear in the booking list.")) return;
+    const res = await fetch("/revoke-doctor/" + userId, { method: "DELETE" });
+    const result = await res.json();
+    showToast(result.success ? "success" : "error", result.message);
+    if (result.success) loadRegisteredDoctors();
+}
+
+async function loadDoctorList(){
+    const res = await fetch("/doctors");
+    const doctors = await res.json();
+
+    const div = document.getElementById("doctorList");
+    if(doctors.length === 0){
+        div.innerHTML = "<p style='opacity:0.7;font-size:13px;'>No approved doctors yet. Approve registered doctors or add manually.</p>";
+        return;
+    }
+
+    div.innerHTML = doctors.map(d => `
+        <div class="doc-card">
+            <div class="doc-info">
+                <strong>${d.name}</strong>
+                <span>${d.specialization} ${d.email ? "• " + d.email : ""}</span>
+            </div>
+            <button class="del-btn" onclick="deleteDoctor('${d._id}')"><i class="fa fa-trash"></i></button>
+        </div>
+    `).join("");
+}
+
+async function addDoctor(){
+    const name = document.getElementById("docName").value.trim();
+    const spec = document.getElementById("docSpec").value.trim();
+    const email = document.getElementById("docEmail").value.trim();
+
+    if(!name || !spec){ showToast("warning", "Please fill doctor name and specialization"); return; }
+
+    const res = await fetch("/add-doctor", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ name, specialization: spec, email })
+    });
+    const result = await res.json();
+    showToast(result.success ? "success" : "error", result.message);
+
+    if(result.success){
+        clearFields("docName","docSpec","docEmail");
+        showScreen("adminDashboard");
+        loadDoctorList();
+    }
+}
+
+async function deleteDoctor(id){
+    if(!confirm("Remove this doctor?")) return;
+    const res = await fetch("/doctor/" + id, { method:"DELETE" });
+    const result = await res.json();
+    if(result.success){ loadDoctorList(); }
+    else { showToast("error", result.message); }
+}
+
+async function findDoctorRecord(){
+    const res = await fetch("/doctors");
+    const doctors = await res.json();
+    currentDoctorRecord = doctors.find(d => d.email === currentUser.email);
+}
+
+// ─────────────────── PATIENT: BOOKING ───────────────────
+async function updateDoctorDropdown(selectId){
+    const res = await fetch("/doctors");
+    const doctors = await res.json();
+    const select = document.getElementById(selectId);
+    select.innerHTML = doctors.length === 0
+        ? '<option value="">No doctors available</option>'
+        : doctors.map(d => `<option value="${d._id}" data-name="${d.name}">${d.name} — ${d.specialization}</option>`).join("");
+    return doctors;
+}
+
+async function openBooking(){
+    await updateDoctorDropdown("doctorSelect");
+    document.getElementById("appointmentDate").value = todayStr();
+    showScreen("bookingScreen");
+    showSlots();
+}
+
+function showSlots(){
+    const div = document.getElementById("slotsDiv");
+    div.innerHTML = "";
+    generateSlots().forEach(slot => {
+        const btn = document.createElement("button");
+        btn.innerText = slot;
+        btn.className = "slot-btn";
+        btn.onclick = () => bookSlot(slot);
+        div.appendChild(btn);
+    });
+}
+
+async function bookSlot(slot){
+    const date = document.getElementById("appointmentDate").value;
+    if(!date){ showToast("warning", "Please select a date"); return; }
+    if(!currentUser){ showToast("warning", "Please login first"); return; }
+
+    const selectEl = document.getElementById("doctorSelect");
+    const doctorId = selectEl.value;
+    const doctorName = selectEl.options[selectEl.selectedIndex]?.getAttribute("data-name") || "";
+
+    if(!doctorId){ showToast("warning", "Please select a doctor"); return; }
+
+    const res = await fetch("/book-appointment", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ patientName: currentUser.name, doctorId, doctorName, date, slot })
+    });
+    const result = await res.json();
+
+    if(result.success){
+        showToast("success", "Appointment Booked! Token #" + result.token + " | Slot: " + slot + " | Dr. " + doctorName);
+        showScreen("patientDashboard");
+    } else {
+        showToast("error", result.message);
+    }
+}
+
+// ─────────────────── PATIENT: QUEUE VIEW ───────────────────
+async function openPatientQueue(){
+    await updateDoctorDropdown("pqDoctorSelect");
+    document.getElementById("pqDate").value = todayStr();
+    document.getElementById("patientQueueResult").innerHTML = "";
+    showScreen("patientQueueScreen");
+}
+
+async function loadPatientQueue(){
+    const doctorId = document.getElementById("pqDoctorSelect").value;
+    const date     = document.getElementById("pqDate").value;
+    if(!doctorId || !date){ showToast("warning", "Select doctor and date"); return; }
+
+    const res = await fetch(`/queue/${doctorId}/${date}`);
+    const data = await res.json();
+
+    let html = "";
+    if(data.serving){
+        html += `<div class="serving-box">Now Serving: <strong>Token #${data.serving.token}</strong> — ${data.serving.patientName} (${data.serving.slot})</div>`;
+    } else {
+        html += `<div class="serving-box">No patient currently being served</div>`;
+    }
+
+    if(data.waiting.length > 0){
+        html += `<p class="section-title">Waiting (${data.waiting.length})</p>
+        <table class="queue-table">
+             <tr><th>Token</th><th>Patient</th><th>Slot</th><th>Status</th></tr>
+            ${data.waiting.map(p => `<tr><td>#${p.token}</td><td>${p.patientName}</td><td>${p.slot}</td><td><span class="badge badge-waiting">Waiting</span></td></tr>`).join("")}
+         </table>`;
+    } else {
+        html += `<p style="font-size:13px;opacity:0.75;margin-top:8px;">No patients waiting.</p>`;
+    }
+
+    document.getElementById("patientQueueResult").innerHTML = html;
+}
+
+// ─────────────────── DOCTOR: QUEUE & NEXT PATIENT ───────────────────
+async function loadDoctorQueue(){
+    if(!currentDoctorRecord){ 
+        document.getElementById("doctorQueueList").innerHTML = 
+            "<p style='opacity:0.7;font-size:13px;color:#e67e22;'><i class='fa fa-exclamation-triangle'></i> Your account is pending admin approval. Please ask the admin to approve your registration.</p>";
+        document.getElementById("nowServing").textContent = "Pending approval";
+        return;
+    }
+
+    const date = document.getElementById("doctorDate").value || todayStr();
+    const doctorId = currentDoctorRecord._id;
+
+    const res = await fetch(`/queue/${doctorId}/${date}`);
+    const data = await res.json();
+
+    // Update serving box
+    if(data.serving){
+        document.getElementById("nowServing").innerHTML =
+            `Token #${data.serving.token} &nbsp;|&nbsp; ${data.serving.patientName} &nbsp;|&nbsp; ${data.serving.slot}`;
+    } else {
+        document.getElementById("nowServing").textContent = "None";
+    }
+
+    // Build table
+    const allPatients = [
+        ...(data.serving ? [data.serving] : []),
+        ...data.waiting,
+        ...data.done
+    ];
+
+    if(allPatients.length === 0){
+        document.getElementById("doctorQueueList").innerHTML =
+            "<p style='opacity:0.7;font-size:13px;'>No appointments for this date.</p>";
+        return;
+    }
+
+    let html = `<table class="queue-table">
+         <tr><th>Token</th><th>Patient</th><th>Slot</th><th>Status</th></tr>`;
+
+    allPatients.forEach(p => {
+        const badge = p.status === "Serving"
+            ? '<span class="badge badge-serving">Serving</span>'
+            : p.status === "Done"
+                ? '<span class="badge badge-done">Done</span>'
+                : '<span class="badge badge-waiting">Waiting</span>';
+        html += `<tr><td>#${p.token}</td><td>${p.patientName}</td><td>${p.slot}</td><td>${badge}</td></tr>`;
+    });
+    html += "</table>";
+
+    html += `<p style="font-size:13px;margin-top:8px;opacity:0.75;">
+        Waiting: ${data.waiting.length} &nbsp;|&nbsp; Done: ${data.done.length}
+    </p>`;
+
+    document.getElementById("doctorQueueList").innerHTML = html;
+}
+
+async function callNextPatient(){
+    if(!currentDoctorRecord){ showToast("error", "No doctor record linked. Contact admin."); return; }
+    const date = document.getElementById("doctorDate").value || todayStr();
+
+    const res = await fetch("/next-patient", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ doctorId: currentDoctorRecord._id, date })
+    });
+    const result = await res.json();
+
+    if(result.success){
+        loadDoctorQueue();
+    } else {
+        showToast("error", result.message);
+    }
+}
+
+// Prevent autofill on page load
+window.onload = function(){
+    clearFields("loginPhone", "loginEmail", "loginPassword");
+};
+</script>
+
+</body>
+</html>
